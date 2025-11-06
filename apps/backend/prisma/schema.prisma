@@ -1,0 +1,107 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Plan {
+  id                   Int       @id @default(autoincrement())
+  name                 String    @unique
+  description          String?
+  price                Decimal   @default(0.0)
+  maxStations          Int
+  maxDevicesPerStation Int
+  isActive             Boolean   @default(true)
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  users                User[]
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+model User {
+  id             Int             @id @default(autoincrement())
+  username       String          @unique
+  email          String          @unique
+  password       String
+  fullName       String
+  documentType   DocumentType
+  documentNumber String          @unique
+  verified       Boolean         @default(false)
+  profileImage   String?
+  isActive       Boolean         @default(true)
+  role           Role            @default(USER)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  planId         Int?
+  plan           Plan?           @relation(fields: [planId], references: [id])
+  stations       Station[]
+
+  refreshToken   String?
+}
+
+model Station {
+  id          Int        @id @default(autoincrement())
+  name        String
+  description String?
+  city        String
+  cep         String
+  location    String?
+  isActive    Boolean    @default(true)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  userId      Int
+  user        User       @relation(fields: [userId], references: [id])
+  devices     Device[]
+}
+
+model Device {
+  id              Int        @id @default(autoincrement())
+  name            String
+  identifier      String     @unique
+  description     String?
+  color           String     @default("green") // cor simples (ex: "blue", "orange")
+  firmwareVersion String?
+  isActive        Boolean    @default(true)
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  stationId       Int
+  station         Station    @relation(fields: [stationId], references: [id])
+  sensors         Sensor[]
+}
+
+model Sensor {
+  id         Int        @id @default(autoincrement())
+  name       String
+  type       SensorType
+  unit       String
+  value      Float?
+  isActive   Boolean     @default(true)
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+
+  deviceId   Int
+  device     Device      @relation(fields: [deviceId], references: [id])
+}
+
+enum DocumentType {
+  CPF
+  CNPJ
+}
+
+enum SensorType {
+  TEMPERATURE
+  AIR_HUMIDITY
+  SOIL_HUMIDITY
+  WIND_SPEED
+}
